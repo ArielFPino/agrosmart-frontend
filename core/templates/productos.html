@@ -1,0 +1,174 @@
+{% load humanize %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Productos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-success shadow-sm">
+    <div class="container">
+        
+        <div class="d-flex align-items-center">
+            <a class="navbar-brand fw-bold mb-0" href="/">
+                🌱 AgroSmart
+            </a>
+            
+            <span class="badge bg-light text-success ms-3" id="indicador-dolar">
+                <i class="bi bi-currency-dollar"></i> Cargando dólar...
+            </span>
+        </div>
+        
+        <div class="d-flex align-items-center">
+            
+            <a href="{% url 'ver_carrito' %}" class="btn btn-light position-relative fw-bold me-3">
+                <i class="bi bi-cart3 me-1"></i> Carrito
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                    {{ carrito.carrito|length }}
+                </span>
+            </a>
+
+            {% if user.is_authenticated %}
+                <div class="dropdown">
+                    <button class="btn btn-light dropdown-toggle fw-bold text-success" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-person-circle me-1"></i> {{ user.username }}
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <form action="{% url 'logout' %}" method="post" class="m-0 p-0">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger fw-bold">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            {% else %}
+                <a class="btn btn-outline-light fw-bold" href="{% url 'login' %}">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
+                </a>
+            {% endif %}
+
+        </div>
+    </div>
+</nav>
+
+<div class="container py-5">
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+        <h1 class="mb-0">Productos AgroSmart</h1>
+        
+        <button id="btn-convertir-productos" class="btn btn-outline-success fw-bold">
+            <i class="bi bi-currency-exchange me-1"></i> Ver catálogo en USD
+        </button>
+    </div>
+
+    <div class="row g-4">
+
+        {% for producto in productos %}
+
+        <div class="col-md-4">
+
+            <div class="card shadow border-0 h-100">
+
+                <div class="card-body d-flex flex-column"> 
+                    <h4 class="card-title fw-bold text-dark">
+                        {{ producto.nombre }}
+                    </h4>
+
+                    <div>
+                        <span class="badge bg-success">
+                            {{ producto.categoria }}
+                        </span>
+                    </div>
+
+                    <p class="mt-3 text-muted flex-grow-1"> 
+                        {% if producto.descripcion %}
+                            {{ producto.descripcion }}
+                        {% else %}
+                            Producto agrícola AgroSmart
+                        {% endif %}
+                    </p>
+
+                    <h4 class="text-success fw-bold mb-3 precio-producto" data-clp="{{ producto.precioClpCache }}">
+                        ${{ producto.precioClpCache|floatformat:0|intcomma }}
+                    </h4>
+
+                    <div class="d-grid">
+                        <a href="{% url 'agregar_al_carrito' producto.idProducto producto.nombre producto.precioClpCache %}" 
+                           class="btn btn-success fw-bold">
+                            <i class="bi bi-cart-plus me-1"></i> Añadir al carrito
+                        </a>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<script>
+    
+    let mostrandoUSD = false;
+    let tasaCambio = 935.0; // Valor de respaldo por si acaso
+
+    // 1. Al cargar la página, traemos el valor de la divisa desde tu Spring Boot
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const response = await fetch("http://localhost:8090/api/productos/cotizacion/dolar");
+            if (response.ok) {
+                tasaCambio = await response.json();
+                document.getElementById("indicador-dolar").innerHTML = `<i class="bi bi-currency-dollar"></i> Dólar hoy: $${tasaCambio}`;
+            } else {
+                throw new Error("Respuesta incorrecta de la API");
+            }
+        } catch (error) {
+            console.error("Error obteniendo el dólar:", error);
+            document.getElementById("indicador-dolar").innerHTML = `<i class="bi bi-exclamation-circle"></i> Dólar: No disponible`;
+        }
+    });
+
+    // 2. Escuchamos el clic en el botón para transformar todos los precios visualmente
+    document.getElementById('btn-convertir-productos').addEventListener('click', function() {
+        const boton = this;
+
+        if (!mostrandoUSD) {
+            // Convertir todas las tarjetas a USD usando la tasa ya almacenada
+            document.querySelectorAll('.precio-producto').forEach(el => {
+                const pesos = parseFloat(el.getAttribute('data-clp'));
+                el.innerText = `US$ ${(pesos / tasaCambio).toFixed(2)}`;
+            });
+
+            // Cambiar diseño estético del botón
+            boton.innerHTML = '<i class="bi bi-currency-exchange me-1"></i> Ver catálogo en CLP';
+            boton.classList.replace('btn-outline-success', 'btn-success');
+            mostrandoUSD = true;
+        } else {
+            // Revertir y volver a mostrar en Pesos Chilenos (CLP)
+            document.querySelectorAll('.precio-producto').forEach(el => {
+                const pesos = parseFloat(el.getAttribute('data-clp'));
+                el.innerText = `$${Math.round(pesos).toLocaleString('es-CL')}`;
+            });
+
+            // Restaurar el botón original
+            boton.innerHTML = '<i class="bi bi-currency-exchange me-1"></i> Ver catálogo en USD';
+            boton.classList.replace('btn-success', 'btn-outline-success');
+            mostrandoUSD = false;
+        }
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

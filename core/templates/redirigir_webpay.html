@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html>
+<head><title>Conectando con Webpay...</title></head>
+<body onload="document.form_webpay.submit();">
+    <form name="form_webpay" action="{{ url }}" method="POST">
+        <input type="hidden" name="token_ws" value="{{ token }}" />
+    </form>
+    <div style="text-align: center; margin-top: 50px;">
+        <h3>Conectando de forma segura con Transbank Webpay Plus...</h3>
+        <p>No cierres ni refresques esta ventana.</p>
+    </div>
+</body>
+</html>

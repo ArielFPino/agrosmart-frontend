@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Pago Fallido - Agrosmart</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body class="bg-light">
+    <div class="container mt-5 text-center">
+        <div class="card p-5 shadow-sm mx-auto" style="max-width: 500px;">
+            <h1 class="text-danger mb-3">❌ Pago No Realizado</h1>
+            <p class="lead">La transacción no pudo completarse con éxito.</p>
+            
+            {% if error %}
+                <div class="alert alert-warning">{{ error }}</div>
+            {% endif %}
+
+            {% if result %}
+                <p><strong>Orden de Compra:</strong> {{ result.buy_order }}</p>
+                <p><strong>Código de Respuesta:</strong> {{ result.response_code }}</p>
+            {% endif %}
+            
+            <hr>
+            <a href="{% url 'ver_carrito' %}" class="btn btn-primary">Volver al Carrito</a>
+        </div>
+    </div>
+</body>
+</html>
