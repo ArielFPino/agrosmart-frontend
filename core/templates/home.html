@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>AgroSmart</title>
+    <title>AgroSmart - Inicio</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
@@ -17,7 +17,7 @@
             url('https://images.unsplash.com/photo-1500937386664-56d1dfef3854?q=80&w=1600');
             background-size:cover;
             background-position:center;
-            height:90vh;
+            height:85vh;
             color:white;
             display:flex;
             align-items:center;
@@ -40,17 +40,21 @@
         </a>
 
         <div class="d-flex align-items-center">
-            <a class="btn btn-outline-light me-2" href="/productos/">
+            <a class="btn btn-outline-light me-2" href="{% url 'productos' %}">
                 Productos
             </a>
 
-            <a class="btn btn-outline-light me-2" href="/inventario/">
-                Inventario
-            </a>
+            {% if request.user.is_superuser or "Administrador" in request.user.groups.all.0.name or "Bodeguero" in request.user.groups.all.0.name %}
+                <a class="btn btn-outline-light me-2" href="{% url 'inventario' %}">
+                    Inventario
+                </a>
+            {% endif %}
 
-            <a class="btn btn-warning me-3" href="/dashboard/">
-                Dashboard
-            </a>
+            {% if request.user.is_superuser or "Administrador" in request.user.groups.all.0.name %}
+                <a class="btn btn-warning me-3" href="{% url 'dashboard' %}">
+                    Dashboard
+                </a>
+            {% endif %}
 
             {% if user.is_authenticated %}
                 <div class="dropdown">
@@ -59,15 +63,21 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a class="dropdown-item text-danger small fw-bold" href="{% url 'logout' %}">
-                                <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
-                            </a>
+                            <form action="{% url 'logout' %}" method="post" class="m-0 p-0">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item text-danger small fw-bold">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Cerrar Sesión
+                                </button>
+                            </form>
                         </li>
                     </ul>
                 </div>
             {% else %}
-                <a class="btn btn-success border-light btn-sm fw-bold px-3" href="{% url 'login' %}">
+                <a class="btn btn-success border-light btn-sm fw-bold px-3 me-2" href="{% url 'login' %}">
                     <i class="bi bi-box-arrow-in-right me-1"></i> Login
+                </a>
+                <a class="btn btn-light text-success btn-sm fw-bold px-3" href="{% url 'registro_cliente' %}">
+                    Registrarse
                 </a>
             {% endif %}
         </div>
@@ -76,92 +86,84 @@
 </nav>
 
 <section class="hero">
-
     <div class="container text-center">
-
         <h1 class="display-3 fw-bold">
             Transformación Digital del Agro
         </h1>
-
         <p class="lead mt-4">
             Consulta stock agrícola en tiempo real desde cualquier región de Chile.
         </p>
-
-        <a href="/productos/" class="btn btn-success btn-lg mt-3">
-            Ver Productos
-        </a>
-
+        <div class="mt-4">
+            <a href="{% url 'productos' %}" class="btn btn-success btn-lg px-4 me-2 shadow-sm fw-bold">
+                <i class="bi bi-shop me-2"></i>Ver Catálogo
+            </a>
+            
+            {% if not user.is_authenticated %}
+                <a href="{% url 'registro_cliente' %}" class="btn btn-outline-light btn-lg px-4 shadow-sm fw-bold">
+                    Crear Cuenta Cliente
+                </a>
+            {% endif %}
+        </div>
     </div>
-
 </section>
 
 <section class="container py-5">
-
     <div class="row g-4">
-
         <div class="col-md-4">
-
             <div class="card shadow border-0 h-100 card-hover">
-
-                <div class="card-body text-center">
-
-                    <h2>📦</h2>
-
-                    <h4 class="mt-3">Inventario Global</h4>
-
-                    <p>
-                        Consulta disponibilidad de productos en todas las sucursales.
+                <div class="card-body text-center py-4">
+                    <div class="fs-1 mb-2">📦</div>
+                    <h4 class="fw-bold text-success">Inventario Global</h4>
+                    <p class="text-muted">
+                        Consulta disponibilidad y existencias de productos críticos de manera centralizada.
                     </p>
-
                 </div>
-
             </div>
-
         </div>
 
         <div class="col-md-4">
-
             <div class="card shadow border-0 h-100 card-hover">
-
-                <div class="card-body text-center">
-
-                    <h2>🚜</h2>
-
-                    <h4 class="mt-3">Tecnología Agrícola</h4>
-
-                    <p>
-                        Drones, controladores de riego y herramientas inteligentes.
+                <div class="card-body text-center py-4">
+                    <div class="fs-1 mb-2">🚜</div>
+                    <h4 class="fw-bold text-success">Tecnología Agrícola</h4>
+                    <p class="text-muted">
+                        Drones, controladores de riego automatizados y herramientas inteligentes para tu campo.
                     </p>
-
                 </div>
-
             </div>
-
         </div>
 
         <div class="col-md-4">
-
             <div class="card shadow border-0 h-100 card-hover">
-
-                <div class="card-body text-center">
-
-                    <h2>🌎</h2>
-
-                    <h4 class="mt-3">Escalabilidad API</h4>
-
-                    <p>
-                        Distribuidores rurales conectados al stock centralizado.
+                <div class="card-body text-center py-4">
+                    <div class="fs-1 mb-2">🌎</div>
+                    <h4 class="fw-bold text-success">Escalabilidad API</h4>
+                    <p class="text-muted">
+                        Distribuidores y bodegas rurales perfectamente conectados al núcleo transaccional en Spring Boot.
                     </p>
-
                 </div>
-
             </div>
-
         </div>
-
     </div>
-
 </section>
+
+{% if not user.is_authenticated %}
+<section class="bg-success text-white py-5 mt-4">
+    <div class="container text-center py-3">
+        <h2 class="fw-bold mb-3">¿Eres un nuevo productor o distribuidor?</h2>
+        <p class="lead mb-4">Regístrate en un minuto y accede de inmediato al carro de compras con pagos integrados vía Webpay.</p>
+        <a href="{% url 'registro_cliente' %}" class="btn btn-warning btn-lg fw-bold px-5 shadow text-dark">
+            <i class="bi bi-person-plus-fill me-2"></i>Registrarme Ahora
+        </a>
+    </div>
+</section>
+{% endif %}
+
+<footer class="bg-dark text-muted text-center py-4 mt-auto">
+    <div class="container">
+        <small class="fw-bold">&copy; 2026 AgroSmart S.A. - Monitoreo y Abastecimiento Inteligente.</small>
+    </div>
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>

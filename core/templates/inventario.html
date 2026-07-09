@@ -1,25 +1,33 @@
+{% load humanize %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inventario - AgroSmart</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
 
 <body class="bg-light">
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-success">
     <div class="container">
-        <a class="navbar-brand fw-bold" href="/">
+        <a class="navbar-brand fw-bold" href="{% url 'productos' %}">
             🌱 AgroSmart
         </a>
 
         <div class="d-flex align-items-center">
-            <a class="btn btn-outline-light me-2" href="/productos/">Productos</a>
-            <a class="btn btn-outline-light me-2" href="/inventario/">Inventario</a>
-            <a class="btn btn-warning me-3" href="/dashboard/">Dashboard</a>
+            <a class="btn btn-outline-light me-2" href="{% url 'productos' %}">Productos</a>
+            
+            {% if request.user.is_superuser or "Administrador" in request.user.groups.all.0.name or "Bodeguero" in request.user.groups.all.0.name %}
+                <a class="btn btn-outline-light me-2" href="{% url 'inventario' %}">Inventario</a>
+            {% endif %}
+            
+            {% if request.user.is_superuser or "Administrador" in request.user.groups.all.0.name %}
+                <a class="btn btn-warning me-3" href="{% url 'dashboard' %}">Dashboard</a>
+            {% endif %}
 
             {% if user.is_authenticated %}
                 <div class="dropdown">
@@ -47,52 +55,108 @@
 </nav>
 
 <div class="container py-5">
-    <h1 class="mb-4 text-success fw-bold">
-        <i class="bi bi-boxes me-2"></i>Inventario Global
-    </h1>
+    
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm mb-4" role="alert">
+                <i class="bi {% if message.tags == 'error' %}bi-exclamation-triangle-fill{% else %}bi-check-circle-fill{% endif %} me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="text-success fw-bold m-0">
+            <i class="bi bi-boxes me-2"></i>Inventario Global
+        </h1>
+        
+        <div class="btn-group shadow-sm" role="group" aria-label="Filtros de estado">
+            <button type="button" class="btn btn-outline-success btn-sm active" onclick="filtrarTabla('todos', this)">Todos</button>
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="filtrarTabla('activo', this)">Activos</button>
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="filtrarTabla('inactivo', this)">Inactivos</button>
+        </div>
+    </div>
 
     <div class="card shadow border-0">
         <div class="card-body p-0">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover align-middle mb-0">
                 <thead class="table-success">
                 <tr>
-                    <th class="px-4">Producto</th>
-                    <th>Sucursal</th>
+                    <th class="px-4">ID</th>
+                    <th>Nombre del Producto</th>
+                    <th>Estado</th> 
                     <th>Stock</th>
-                    <th>Ubicación</th>
+                    <th>Valor</th>
+                    <th class="text-end px-4">Acciones</th> 
                 </tr>
                 </thead>
 
                 <tbody>
                 {% for item in inventario %}
-                <tr>
-                    <td class="px-4 fw-bold text-secondary">
-                        {{ item.nombre_producto }}
+                
+                {% if item.producto.activo %}
+                    <tr class="fila-producto estado-activo">
+                {% else %}
+                    <tr class="fila-producto estado-inactivo">
+                {% endif %}
+                
+                    <td class="px-4 text-muted fw-bold">
+                        #{{ item.producto.idProducto }}
                     </td>
-                    <td>
-                        <i class="bi bi-shop text-muted me-1"></i> {{ item.nombre_sucursal }}
+                    
+                    <td class="fw-bold text-secondary">
+                        {{ item.producto.nombre }}
                     </td>
+                    
                     <td>
-                        {% if item.cantidadDisponible > 10 %}
-                        <span class="badge bg-success rounded-pill px-3 py-2">
-                            {{ item.cantidadDisponible }}
-                        </span>
+                        {% if item.producto.activo %}
+                            <span class="badge bg-success-subtle text-success border border-success rounded-pill px-2 py-1 small">
+                                <i class="bi bi-check-circle-fill me-1"></i> Activo
+                            </span>
                         {% else %}
-                        <span class="badge bg-danger rounded-pill px-3 py-2">
-                            {{ item.cantidadDisponible }}
-                        </span>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary rounded-pill px-2 py-1 small">
+                                <i class="bi bi-x-circle-fill me-1"></i> Inactivo
+                            </span>
                         {% endif %}
                     </td>
+                    
                     <td>
-                        <i class="bi bi-geo-alt text-muted me-1"></i> {{ item.ubicacionAlmacen }}
+                        {% if item.cantidadDisponible > 10 %}
+                            <span class="badge bg-success rounded-pill px-3 py-2">
+                                {{ item.cantidadDisponible }} uds
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger rounded-pill px-3 py-2">
+                                {{ item.cantidadDisponible }} uds
+                            </span>
+                        {% endif %}
+                    </td>
+                    
+                    <td class="fw-bold text-dark">
+                        ${{ item.producto.precioClpCache|floatformat:0|intcomma }} CLP
+                    </td>
+                    
+                    <td class="text-end px-4">
+                        <div class="btn-group shadow-sm" role="group">
+                            <a href="{% url 'editar_producto' item.producto.idProducto %}" class="btn btn-sm btn-dark fw-bold">
+                                <i class="bi bi-pencil-square me-1"></i> Modificar
+                            </a>
+                            
+                            <a href="{% url 'eliminar_producto_completo' item.producto.idProducto %}" 
+                               class="btn btn-sm btn-outline-danger fw-bold" 
+                               onclick="return confirm('¿Estás absolutamente seguro de eliminar el producto «{{ item.producto.nombre }}»? Esta acción lo borrará por completo de la base de datos de Spring Boot.');">
+                                <i class="bi bi-trash3-fill"></i>
+                            </a>
+                        </div>
                     </td>
                 </tr>
                 
                 {% empty %}
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-5">
+                    <td colspan="6" class="text-center text-muted py-5">
                         <i class="bi bi-inbox fs-1 d-block mb-3 text-secondary"></i>
-                        No hay productos registrados en el inventario o la API está apagada.
+                        No hay productos registrados en el inventario o la API está de baja.
                     </td>
                 </tr>
                 {% endfor %}
@@ -101,6 +165,27 @@
         </div>
     </div>
 </div>
+
+<script>
+    function filtrarTabla(filtro, boton) {
+        const botones = boton.parentElement.querySelectorAll('.btn');
+        botones.forEach(btn => btn.classList.remove('active'));
+        boton.classList.add('active');
+
+        const filas = document.querySelectorAll('.fila-producto');
+        filas.forEach(fila => {
+            if (filtro === 'todos') {
+                fila.style.setProperty('display', 'table-row', 'important');
+            } else if (filtro === 'activo' && fila.classList.contains('estado-activo')) {
+                fila.style.setProperty('display', 'table-row', 'important');
+            } else if (filtro === 'inactivo' && fila.classList.contains('estado-inactivo')) {
+                fila.style.setProperty('display', 'table-row', 'important');
+            } else {
+                fila.style.setProperty('display', 'none', 'important');
+            }
+        });
+    }
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
